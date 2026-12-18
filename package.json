@@ -1,0 +1,1 @@
+{"description":"Dashboard satu akun collector.club milik sendiri: login OTP manual, sesi tersimpan terenkripsi, ganti username.","engines":{"node":">=18"},"name":"collector-club-dashboard","private":true,"scripts":{"start":"node server.mjs"},"type":"module","version":"1.0.0"}

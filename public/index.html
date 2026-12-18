@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collector.club Dashboard</title>
+<style>
+  :root{--bg:#0b120c;--panel:#121c13;--panel2:#162216;--line:#263826;--text:#e8f2e6;--muted:#9db59b;--green:#7fb069;--green2:#5c8a4d;--warn:#e3c878;--err:#e58a8a}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0} .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .badge{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted)}
+  .badge.on{color:#b7e4a8;border-color:var(--green2)}
+  main{display:grid;grid-template-columns:360px 1fr;gap:16px;padding:16px;max-width:1200px;margin:0 auto}
+  @media(max-width:820px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}
+  input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px}
+  button{cursor:pointer;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;background:var(--green);color:#0d160d;width:100%;margin-top:10px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text);width:auto}
+  button.danger{background:transparent;border:1px solid #5a3030;color:var(--err);width:auto}
+  .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
+  .note{font-size:13px;color:var(--muted);line-height:1.5}.warn{color:var(--warn);font-size:13px;line-height:1.5}
+  .msg{font-size:13px;margin-top:10px;line-height:1.5}.msg.err{color:var(--err)}.msg.ok{color:#b7e4a8}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:14px}
+  .kv dt{color:var(--muted)}.kv dd{margin:0;word-break:break-all}
+  .wallet{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:13px;word-break:break-all}
+  .tag{display:inline-block;border:1px solid var(--green2);color:#b7e4a8;border-radius:999px;padding:1px 8px;font-size:11px;margin-left:6px}
+  pre{background:#0a0f0a;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px;line-height:1.6;overflow:auto;max-height:260px;white-space:pre-wrap}
+  .otp{letter-spacing:.35em;font-size:20px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Collector.club Dashboard</h1>
+    <div class="sub">Satu akun milik sendiri · login OTP manual · sesi tersimpan</div>
+  </div>
+  <div id="statusBadge" class="badge">Memuat…</div>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>Login Email OTP</h2>
+      <label for="email">Email akun collector.club kamu</label>
+      <input id="email" type="email" autocomplete="email" placeholder="email@kamu.com">
+      <button id="sendOtpBtn">Kirim OTP</button>
+      <label for="otp">Kode OTP dari inbox (boleh paste sekaligus)</label>
+      <input id="otp" class="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••">
+      <button id="loginBtn">Login &amp; Simpan Sesi</button>
+      <div id="loginMsg" class="msg"></div>
+      <p class="note">OTP tidak disimpan. Sesi login disimpan terenkripsi di perangkat ini saja, tidak ditampilkan dan tidak ikut export.</p>
+    </div>
+
+    <div class="card">
+      <h2>Ganti Username</h2>
+      <div class="note">Username saat ini: <strong id="currentUsername">-</strong></div>
+      <div id="usernameWarn" class="warn"></div>
+      <label for="newUsername">Username custom baru</label>
+      <input id="newUsername" placeholder="usernamebaru" maxlength="40">
+      <button id="usernameBtn">Simpan Username Baru</button>
+      <div id="usernameMsg" class="msg"></div>
+      <p class="note">Kalau collector.club menolak (misalnya nama sudah dipakai), pesan error aslinya muncul di sini dan di terminal log.</p>
+    </div>
+
+    <div class="card">
+      <h2>Export &amp; Bersihkan</h2>
+      <div class="row">
+        <button class="ghost" id="exportTxtBtn">Export .txt</button>
+        <button class="ghost" id="exportJsonBtn">Export .json</button>
+      </div>
+      <p class="note">Isinya snapshot non-rahasia: profil, alamat wallet, gifts. Tanpa token/OTP.</p>
+      <div class="row">
+        <button class="danger" id="disconnectBtn">Putuskan Session</button>
+        <button class="danger" id="clearSnapshotBtn">Hapus Snapshot</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Ringkasan Akun</h2>
+      <div id="accountEmpty" class="note">Belum terhubung. Login OTP sekali, nanti ringkasan akunmu tampil di sini dan tetap ada setelah reload.</div>
+      <dl class="kv" id="accountKv" hidden></dl>
+      <div id="wallets"></div>
+      <button id="refreshBtn">Refresh dari collector.club</button>
+      <div id="refreshMsg" class="msg"></div>
+    </div>
+    <div class="card">
+      <h2>Terminal Log</h2>
+      <pre id="terminal">Menunggu…</pre>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let snapshot = null, connected = false;
+
+function setMsg(id, text, ok) {
+  const el = $(id); el.textContent = text || '';
+  el.className = 'msg ' + (text ? (ok ? 'ok' : 'err') : '');
+}
+function renderLogs(logs) {
+  if (!logs || !logs.length) return;
+  $('terminal').textContent = logs.map(l => `[${new Date(l.at).toLocaleTimeString('id-ID')}] ${l.message}`).join('\n');
+  $('terminal').scrollTop = $('terminal').scrollHeight;
+}
+function render() {
+  const badge = $('statusBadge');
+  badge.textContent = connected ? 'Session aktif (tersimpan)' : 'Belum terhubung';
+  badge.className = 'badge' + (connected ? ' on' : '');
+  $('usernameWarn').textContent = connected ? '' : 'Login OTP manual dulu ya, baru username bisa diganti dari sini.';
+  $('usernameBtn').disabled = !connected;
+  $('newUsername').disabled = !connected;
+  $('refreshBtn').disabled = !connected;
+  $('currentUsername').textContent = snapshot?.slug || snapshot?.name || '-';
+  const kv = $('accountKv');
+  if (!snapshot) { kv.hidden = true; $('accountEmpty').hidden = false; $('wallets').innerHTML = ''; return; }
+  $('accountEmpty').hidden = true; kv.hidden = false;
+  const rows = [
+    ['Username', snapshot.slug || snapshot.name], ['Display name', snapshot.displayName],
+    ['Email', snapshot.email], ['Akun dibuat', snapshot.accountCreatedAt],
+    ['Notifikasi belum dibaca', snapshot.unreadNotifications],
+    ['Arcade gifts', snapshot.gifts ? JSON.stringify(snapshot.gifts) : null],
+    ['Terakhir dicek', snapshot.checkedAt],
+  ];
+  kv.innerHTML = rows.filter(([, v]) => v !== null && v !== undefined && v !== '')
+    .map(([k, v]) => `<dt>${k}</dt><dd></dd>`).join('');
+  [...kv.querySelectorAll('dd')].forEach((dd, i) => {
+    dd.textContent = rows.filter(([, v]) => v !== null && v !== undefined && v !== '')[i][1];
+  });
+  $('wallets').innerHTML = (snapshot.wallets || []).map(w =>
+    `<div class="wallet"><strong>${w.chain || 'wallet'}</strong>${w.isPrimary ? '<span class="tag">primary</span>' : ''}${w.isEmbedded ? '<span class="tag">embedded</span>' : ''}<br><span></span></div>`
+  ).join('');
+  [...$('wallets').querySelectorAll('.wallet span:last-child')].forEach((el, i) => {
+    el.textContent = snapshot.wallets[i].walletAddress;
+  });
+}
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (data.logs) renderLogs(data.logs);
+  if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+async function load() {
+  try {
+    const d = await api('/api/dashboard');
+    connected = !!d.connected; snapshot = d.snapshot || null;
+    if (snapshot?.email && !$('email').value) $('email').value = snapshot.email;
+    renderLogs(d.logs); render();
+  } catch (e) { setMsg('loginMsg', e.message, false); }
+}
+$('email').value = localStorage.getItem('collector-email') || '';
+$('sendOtpBtn').onclick = async () => {
+  try {
+    localStorage.setItem('collector-email', $('email').value.trim());
+    await api('/api/send-otp', { email: $('email').value.trim() });
+    setMsg('loginMsg', 'OTP terkirim, cek inbox kamu ya.', true); $('otp').focus();
+  } catch (e) { setMsg('loginMsg', e.message, false); }
+};
+$('loginBtn').onclick = async () => {
+  try {
+    const d = await api('/api/login', { email: $('email').value.trim(), otp: $('otp').value.trim() });
+    connected = true; snapshot = d.snapshot; $('otp').value = '';
+    setMsg('loginMsg', 'Login sukses, sesi tersimpan. Nggak perlu OTP lagi selama sesi masih berlaku.', true);
+    render();
+  } catch (e) { setMsg('loginMsg', e.message, false); }
+};
+$('refreshBtn').onclick = async () => {
+  try {
+    const d = await api('/api/refresh', {});
+    snapshot = d.snapshot; setMsg('refreshMsg', 'Data diperbarui.', true); render();
+  } catch (e) { setMsg('refreshMsg', e.message, false); load(); }
+};
+$('usernameBtn').onclick = async () => {
+  const name = $('newUsername').value.trim();
+  if (!name) return setMsg('usernameMsg', 'Isi username barunya dulu ya.', false);
+  if (!confirm(`Ganti username publik menjadi "${name}"?`)) return;
+  try {
+    const d = await api('/api/username', { displayName: name });
+    snapshot = d.snapshot; $('newUsername').value = '';
+    setMsg('usernameMsg', `Username diganti menjadi ${snapshot.slug || name}.`, true); render();
+  } catch (e) { setMsg('usernameMsg', e.message, false); }
+};
+$('disconnectBtn').onclick = async () => {
+  if (!confirm('Putuskan session tersimpan? Nanti login OTP lagi kalau mau masuk.')) return;
+  const d = await api('/api/disconnect', {});
+  connected = false; snapshot = d.snapshot; render();
+};
+$('clearSnapshotBtn').onclick = async () => {
+  if (!confirm('Hapus snapshot tersimpan?')) return;
+  await api('/api/clear-snapshot', {}); snapshot = null; render();
+};
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+$('exportJsonBtn').onclick = () => snapshot && download('collector-account.json', JSON.stringify(snapshot, null, 2), 'application/json');
+$('exportTxtBtn').onclick = () => {
+  if (!snapshot) return;
+  const lines = [
+    `Username: ${snapshot.slug || snapshot.name || '-'}`, `Email: ${snapshot.email || '-'}`,
+    `Akun dibuat: ${snapshot.accountCreatedAt || '-'}`,
+    ...(snapshot.wallets || []).map(w => `Wallet (${w.chain || '-'}): ${w.walletAddress}`),
+    `Terakhir dicek: ${snapshot.checkedAt || '-'}`,
+  ];
+  download('collector-account.txt', lines.join('\n'), 'text/plain');
+};
+load();
+</script>
+</body>
+</html>
